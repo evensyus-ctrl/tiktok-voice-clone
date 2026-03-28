@@ -1,0 +1,1588 @@
+* { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+body { background-color: #000; color: #fff; display: flex; justify-content: center; align-items: center; height: 100vh; overflow: hidden; }
+.app-container { 
+    position: relative; 
+    width: 100%; 
+    max-width: 393px; /* 修改为 iPhone 常见宽度 393px */
+    /* 解决移动端浏览器地址栏导致的高度计算问题 */
+    height: 100vh; 
+    height: 100dvh; 
+    /* 限制最大高度并居中，防止在桌面宽屏上被纵向拉伸得太长 */
+    max-height: 852px; /* 修改为 iPhone 常见高度 852px */
+    background: #000; 
+    overflow: hidden; 
+    /* 在桌面端增加一点阴影和圆角让它看起来更像个手机壳 */
+    box-shadow: 0 0 50px rgba(0,0,0,0.5);
+}
+
+/* 当屏幕高度大于 852px 时，增加圆角模拟手机 */
+@media (min-height: 852px) and (min-width: 393px) {
+    .app-container {
+        border-radius: 40px;
+    }
+    .voice-pocket-page {
+        border-radius: 40px;
+    }
+}
+
+/* 主内容区 */
+.main-video-area { position: relative; width: 100%; height: 100%; transition: all 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); transform-origin: top center; background: #000; z-index: 1; }
+/* 评论区打开时，缩小视频并隐藏部分UI */
+.main-video-area.shrunk { transform: scale(1) translateY(0); height: 28%; border-radius: 0; }
+.main-video-area.shrunk .sidebar,
+.main-video-area.shrunk .bottom-info { opacity: 0; pointer-events: none; }
+.sidebar, .bottom-info { transition: opacity 0.3s ease; }
+.video-player { width: 100%; height: 100%; object-fit: cover; position: absolute; top: 0; left: 0; z-index: 1; cursor: pointer; }
+.play-pause-overlay { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 60px; color: rgba(255, 255, 255, 0.5); z-index: 2; pointer-events: none; opacity: 0; transition: opacity 0.3s ease; }
+
+/* 导航 & 悬浮按钮 */
+.top-nav { position: absolute; top: 45px; width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 0 15px; z-index: 3; font-size: 17px; text-shadow: 1px 1px 2px rgba(0,0,0,0.5); transition: all 0.3s ease; }
+.nav-center { display: flex; gap: 16px; color: rgba(255,255,255,0.7); font-weight: 500; transition: opacity 0.3s ease; }
+.nav-center .active { color: #fff; font-weight: bold; position: relative; }
+.nav-center .active::after { content: ''; position: absolute; bottom: -8px; left: 50%; transform: translateX(-50%); width: 20px; height: 2px; background: #fff; border-radius: 2px; }
+.nav-left { transition: opacity 0.3s ease; }
+.nav-left i, .nav-right i { font-size: 20px; color: #fff; }
+.nav-right { transition: transform 0.3s ease; }
+
+.sidebar { position: absolute; right: 12px; bottom: 85px; display: flex; flex-direction: column; align-items: center; gap: 22px; z-index: 3; }
+.profile { position: relative; margin-bottom: 5px; }
+.profile img { width: 48px; height: 48px; border-radius: 50%; border: 1.5px solid #fff; background: #fff; }
+.add-btn { position: absolute; bottom: -8px; left: 50%; transform: translateX(-50%); background: #fe2c55; width: 18px; height: 18px; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 10px; color: #fff; border: 1px solid #fff; }
+.action-item { display: flex; flex-direction: column; align-items: center; font-size: 12px; font-weight: 500; text-shadow: 1px 1px 2px rgba(0,0,0,0.5); cursor: pointer; }
+.action-item i { font-size: 32px; margin-bottom: 4px; filter: drop-shadow(1px 1px 2px rgba(0,0,0,0.5)); color: #fff; }
+.record-disc { margin-top: 10px; }
+.record-disc img { width: 45px; height: 45px; border-radius: 50%; animation: spin 5s linear infinite; border: 8px solid #333; box-shadow: 0 0 5px rgba(0,0,0,0.5); }
+@keyframes spin { 100% { transform: rotate(360deg); } }
+
+.bottom-info { position: absolute; left: 15px; bottom: 85px; width: calc(100% - 80px); z-index: 3; text-shadow: 1px 1px 2px rgba(0,0,0,0.5); display: flex; flex-direction: column; gap: 8px; }
+.music-tag { background: rgba(0,0,0,0.4); display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 4px; font-size: 13px; color: rgba(255,255,255,0.9); width: max-content; }
+.music-icon { color: #1ed760; margin-right: 6px; }
+.author { font-size: 17px; font-weight: bold; }
+.description { font-size: 14px; line-height: 1.4; color: #fff; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* 底部 Tab */
+.bottom-tab-bar { position: absolute; bottom: 0; width: 100%; height: 55px; background: rgba(0,0,0,0.9); display: flex; justify-content: space-around; align-items: center; z-index: 4; border-top: 1px solid rgba(255,255,255,0.1); padding-bottom: 5px; }
+.tab-item { color: rgba(255,255,255,0.6); font-size: 15px; font-weight: 500; position: relative; }
+.tab-item.active { color: #fff; font-weight: bold; }
+.add-button { background: #fff; color: #000; border-left: 4px solid #20D5EC; border-right: 4px solid #FE2C55; border-radius: 8px; width: 44px; height: 30px; display: flex; justify-content: center; align-items: center; font-size: 18px; font-weight: bold; }
+.badge { position: absolute; top: -6px; right: -12px; background: #fe2c55; color: #fff; font-size: 10px; padding: 1px 4px; border-radius: 10px; font-weight: bold; border: 1px solid #000; }
+
+/* ================= 评论区样式 (深色模式) ================= */
+.comment-panel { position: absolute; bottom: 0; left: 0; width: 100%; height: 72%; background-color: #161823; border-radius: 12px 12px 0 0; z-index: 100; transform: translateY(100%); transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); display: flex; flex-direction: column; color: #ffffff; box-shadow: 0 -2px 10px rgba(0,0,0,0.5); }
+.comment-panel.active { transform: translateY(0); }
+
+/* 评论区头部 */
+.comment-header { padding: 15px 15px 10px; display: flex; flex-direction: column; gap: 10px; }
+.search-hint { font-size: 13px; color: rgba(255,255,255,0.9); display: flex; align-items: center; justify-content: space-between; }
+.search-text { display: flex; align-items: center; }
+.search-hint .highlight { color: #fe2c55; font-weight: 500; position: relative; margin-left: 4px; padding-right: 12px; }
+.search-icon-small { font-size: 8px; position: absolute; top: 0; right: 0; }
+.header-actions { display: flex; gap: 12px; }
+.action-btn-circle { width: 28px; height: 28px; background: rgba(255,255,255,0.1); border-radius: 50%; display: flex; justify-content: center; align-items: center; cursor: pointer; transition: background 0.2s; }
+.action-btn-circle:hover { background: rgba(255,255,255,0.2); }
+.action-btn-circle i { font-size: 14px; color: #ffffff; }
+.comment-count { font-size: 14px; font-weight: bold; text-align: center; color: #ffffff; }
+
+/* 评论列表 */
+.comment-list { flex: 1; overflow-y: auto; padding: 0 15px 80px; display: flex; flex-direction: column; gap: 20px; scroll-behavior: smooth; }
+.comment-item { display: flex; gap: 12px; animation: fadeIn 0.3s ease; position: relative; width: 100%; /* 去除 overflow 以防裁剪阴影 */ }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+.comment-avatar { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; background: #333; flex-shrink: 0; }
+.comment-content { flex: 1; display: flex; flex-direction: column; align-items: flex-start; /* 去除 overflow: hidden 允许阴影发散 */ }
+.comment-name { font-size: 13px; color: rgba(255,255,255,0.6); margin-bottom: 6px; font-weight: 500; }
+.comment-text { font-size: 15px; color: rgba(255,255,255,0.9); line-height: 1.4; margin-bottom: 4px; word-break: break-all; padding-right: 30px; }
+.comment-text .mention { color: #fe2c55; }
+.expand-text-btn { color: #fe2c55; font-size: 14px; cursor: pointer; margin-left: 5px; }
+
+/* 语音消息高级UI (深色模式 - 波形版) */
+.voice-message-container {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    margin-top: 4px; /* 减小与上方用户名的间距 */
+    gap: 8px; /* 将气泡和标签之间的间距调整为 8px */
+    /* 预留足够的空间，防止内部发光被裁切 */
+    padding: 8px 10px; /* 稍微减小上下 padding */
+    margin-left: -10px;
+    margin-bottom: 0px; /* 移除负 margin，靠普通元素的 margin 撑开间距 */
+}
+
+.voice-message { 
+    background: rgba(255,255,255,0.1); 
+    border-radius: 12px; /* 减小圆角，从 20px 降为 12px，使其呈现圆角矩形 */
+    padding: 8px 16px; 
+    display: inline-flex; 
+    align-items: center; 
+    justify-content: space-between; 
+    gap: 8px; 
+    margin-bottom: 0px; /* 因为容器有了 gap，这里不需要 margin-bottom 了 */
+    cursor: pointer; 
+    position: relative; 
+    /* 去除 overflow: hidden; 确保光效和阴影能够向外扩散不被截断 */
+    min-width: 100px; 
+    max-width: 240px; 
+    box-sizing: border-box; 
+    border: 1px solid rgba(255,255,255,0.05);
+    transition: box-shadow 0.8s ease-in-out, background 0.3s ease;
+    box-shadow: 0 0 0 transparent; /* 默认无阴影 */
+}
+
+/* 唱歌时的 Apple Intelligence 彩色跑马灯光效 (一次性动效 & 播放时持续动效) */
+.voice-message.play-singing-anim,
+.voice-message.is-singing.playing {
+    /* 为内部的光晕提供一个限制 */
+    position: relative;
+    /* 去除 overflow: hidden 允许外部弥散光溢出 */
+}
+
+/* ========================================================= */
+/* 确保所有气泡默认都有透明的阴影和伪元素，这样在切换类名时 transition 才能生效 */
+.voice-message {
+    transition: box-shadow 0.8s ease-in-out, background 0.3s ease;
+    box-shadow: 0 0 0 transparent; /* 默认无阴影 */
+}
+
+/* 预先设置好伪元素的初始状态，但不播放动画 */
+.voice-message.is-singing::before,
+.voice-message.is-singing::after {
+    opacity: 0;
+    transition: opacity 0.8s ease-in-out;
+}
+
+/* 气泡表面的彩色弥散光晕 (覆盖在气泡内部，与底层发光联动) */
+.voice-message.is-singing::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 12px; /* 同步修改表面光效的圆角 */
+    /* 将表面弥散光的透明度改为 0.6 */
+    background: linear-gradient(115deg, 
+        rgba(255, 100, 150, 0.6), 
+        rgba(50, 220, 255, 0.6),  
+        rgba(255, 200, 100, 0.6), 
+        rgba(100, 255, 180, 0.6), 
+        rgba(255, 100, 150, 0.6)
+    );
+    background-size: 300% 100%;
+    z-index: 1; /* 盖在气泡背景上方，文字下方 */
+    pointer-events: none;
+    mix-blend-mode: screen; /* 改为 screen 模式，使颜色更纯净透亮，避免发灰 */
+    filter: blur(10px); /* 内部模糊，形成弥散感 */
+}
+
+/* 内部表面光效的一次性动画 (刚发送时判定为唱歌) */
+.voice-message.play-singing-anim::before {
+    animation: marquee-edge 4s linear forwards, fade-in-out-smooth 3s ease-in-out forwards;
+}
+
+/* 内部表面光效的持续动画 (点击播放时) */
+.voice-message.is-singing.playing::before {
+    opacity: 1; /* 依靠 transition 实现平滑出现 */
+    animation: marquee-edge 4s linear infinite;
+}
+
+/* ========================================================= */
+/* 一次性动效的投影光 */
+.voice-message.play-singing-anim {
+    animation: box-shadow-glow 3s ease-in-out forwards;
+}
+
+/* 播放时的持续投影光 */
+.voice-message.is-singing.playing {
+    /* 将投影弥散光的透明度改为 0.2 */
+    box-shadow: 
+        -5px 5px 25px rgba(255, 100, 150, 0.2), 
+         5px -5px 25px rgba(50, 220, 255, 0.2), 
+         0px 5px 25px rgba(255, 200, 100, 0.2);
+    /* 移除 alternate 使得动画从头到尾无缝循环 */
+    animation: box-shadow-glow-infinite 4s infinite linear;
+}
+
+/* 定义气泡外层彩色弥散投影的动画 */
+@keyframes box-shadow-glow {
+    0% { box-shadow: 0 0 0 transparent; }
+    25% { box-shadow: 
+        -5px 5px 25px rgba(255, 100, 150, 0.2), 
+         5px -5px 25px rgba(50, 220, 255, 0.2), 
+         0px 5px 25px rgba(255, 200, 100, 0.2); 
+    }
+    75% { box-shadow: 
+         5px -5px 25px rgba(255, 100, 150, 0.2), 
+        -5px 5px 25px rgba(100, 255, 180, 0.2), 
+         5px 5px 25px rgba(50, 220, 255, 0.2); 
+    }
+    100% { box-shadow: 0 0 0 transparent; }
+}
+
+@keyframes box-shadow-glow-infinite {
+    0% { box-shadow: 
+        -5px 5px 25px rgba(255, 100, 150, 0.2), 
+         5px -5px 25px rgba(50, 220, 255, 0.2), 
+         0px 5px 25px rgba(255, 200, 100, 0.2); 
+    }
+    33% { box-shadow: 
+         5px -5px 25px rgba(255, 100, 150, 0.2), 
+        -5px 5px 25px rgba(100, 255, 180, 0.2), 
+         5px 5px 25px rgba(50, 220, 255, 0.2); 
+    }
+    66% { box-shadow: 
+         5px 5px 25px rgba(255, 100, 150, 0.2), 
+         0px 5px 25px rgba(50, 220, 255, 0.2), 
+        -5px -5px 25px rgba(255, 200, 100, 0.2); 
+    }
+    100% { box-shadow: 
+        -5px 5px 25px rgba(255, 100, 150, 0.2), 
+         5px -5px 25px rgba(50, 220, 255, 0.2), 
+         0px 5px 25px rgba(255, 200, 100, 0.2); 
+    }
+}
+
+/* 气泡边缘的一圈流动高光 */
+.voice-message.is-singing::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 12px; /* 同步修改边缘高光的圆角 */
+    padding: 2px;
+    /* 将高光核心亮点的透明度改为 0.4 */
+    background: linear-gradient(115deg, 
+        rgba(255, 255, 255, 0) 0%, 
+        rgba(255, 255, 255, 0) 30%, 
+        rgba(255, 255, 255, 0.4) 50%, 
+        rgba(255, 255, 255, 0) 70%, 
+        rgba(255, 255, 255, 0) 100%
+    );
+    background-size: 250% 100%;
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+    z-index: 10;
+    pointer-events: none;
+}
+
+/* 一次性判定时的流动高光动画 */
+.voice-message.play-singing-anim::after {
+    animation: marquee-edge 2s linear forwards, fade-in-out-smooth 3s ease-in-out forwards;
+}
+
+/* 播放时的流动高光持续动画 */
+.voice-message.is-singing.playing::after {
+    opacity: 1;
+    animation: marquee-edge 4s linear infinite;
+}
+
+@keyframes marquee-edge {
+    0% { background-position: 200% 0; }
+    100% { background-position: -100% 0; }
+}
+
+@keyframes fade-in-out-smooth {
+    0% { opacity: 0; }
+    25% { opacity: 1; }
+    75% { opacity: 1; }
+    100% { opacity: 0; }
+}
+
+@keyframes surface-wander {
+    0% { background-position: 100% 100%; transform: scale(1.2); }
+    50% { background-position: 0% 0%; transform: scale(1.5); }
+    100% { background-position: 100% 100%; transform: scale(1.2); }
+}
+
+/* 唱歌标签小框 */
+.singing-tag {
+    background: rgba(255, 255, 255, 0.1);
+    color: rgba(255, 255, 255, 0.8); /* 改为 80% 透明度的白色 */
+    font-size: 11px; /* 缩小字体 */
+    padding: 4px 10px; /* 缩小内边距，让气泡变小 */
+    border-radius: 10px; /* 减小圆角 */
+    margin-top: 4px; /* 设置为 8px 的一半，或者根据你需要调整 */
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    /* 初始状态隐藏并向左偏移，用于动画 */
+    opacity: 0;
+    transform: translateX(-10px);
+    transition: opacity 0.8s ease, transform 0.8s ease;
+    /* 添加滤镜，如果颜色较亮可以加一点点文字阴影保证在暗色背景的阅读性 */
+    text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+}
+
+.singing-tag.show {
+    opacity: 1;
+    transform: translateX(0);
+}
+
+.singing-tag .tag-highlight {
+    color: #4caf50; /* 绿色高亮 */
+}
+
+.singing-tag .fa-chevron-right {
+    font-size: 9px; /* 缩小箭头图标 */
+    margin-left: 2px;
+    color: rgba(255, 255, 255, 0.4);
+}
+.voice-message:hover { background: rgba(255,255,255,0.15); }
+.voice-message i { font-size: 14px; z-index: 2; width: 14px; color: #ffffff; flex-shrink: 0; }
+
+/* 静态波形容器 */
+.voice-waveform { display: flex; align-items: center; height: 20px; z-index: 2; flex: 1; position: relative; min-width: 24px; cursor: pointer; overflow: hidden; border-radius: 4px; }
+/* 单个波纹柱子 */
+.voice-bar { width: 2px; background: rgba(255,255,255,0.3); border-radius: 1px; margin: 0 1px; transition: background 0.2s; flex-shrink: 0; pointer-events: none; }
+
+/* 播放进度指示线（竖线） */
+.voice-progress-line { position: absolute; top: -5px; bottom: -5px; left: 0; width: 2px; background: linear-gradient(to bottom, rgba(255,255,255,0), #ffffff, rgba(255,255,255,0)); z-index: 3; display: none; pointer-events: none; transition: left 0.1s linear; }
+.voice-message.playing .voice-progress-line { display: block; }
+.voice-message.dragging .voice-progress-line { transition: none; display: block; } /* 拖拽时取消过渡动画，并保持显示 */
+
+/* 已播放部分的波形颜色加深 */
+.voice-bar.played { background: rgba(255,255,255,0.9); }
+
+.voice-duration { font-size: 15px; color: #ffffff; z-index: 2; font-weight: 500; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; text-align: right; flex-shrink: 0; }
+/* 隐藏之前的背景进度条和倍速按钮 */
+.voice-progress-bg { display: none; }
+.voice-speed-btn { display: none !important; }
+
+/* 元数据与操作 */
+.comment-meta { font-size: 12px; color: rgba(255,255,255,0.5); display: flex; justify-content: space-between; align-items: center; width: 100%; margin-top: 4px; margin-bottom: 2px; }
+.meta-left { display: flex; gap: 12px; align-items: center; }
+.reply-btn { cursor: pointer; }
+.author-liked { font-size: 11px; background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.6); padding: 2px 6px; border-radius: 4px; margin-bottom: 8px; display: inline-block; }
+
+/* 嵌套回复 */
+.replies-container { margin-top: 4px; width: 100%; display: flex; flex-direction: column; gap: 8px; }
+.reply-item { display: flex; gap: 8px; position: relative; padding-left: 48px; /* 缩进以对齐父评论内容 */ }
+.reply-avatar { width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0; }
+.expand-replies { font-size: 13px; color: rgba(255,255,255,0.5); font-weight: 500; cursor: pointer; margin-top: 5px; display: inline-flex; align-items: center; gap: 4px; padding-left: 80px; transition: color 0.2s; }
+.expand-replies:hover { color: #ffffff; }
+.expand-replies::before { content: ''; width: 20px; height: 1px; background: rgba(255,255,255,0.2); margin-right: 4px; }
+
+/* 点赞（水平放置在最右侧） */
+.comment-actions-right { display: flex; align-items: center; gap: 15px; color: rgba(255,255,255,0.5); }
+.comment-likes { display: flex; align-items: center; font-size: 13px; gap: 4px; cursor: pointer; }
+.comment-likes.liked i { color: #fe2c55; animation: heartBurst 0.3s ease; }
+.comment-dislike { cursor: default; font-size: 15px; pointer-events: none; opacity: 0.6; }
+@keyframes heartBurst { 0% { transform: scale(1); } 50% { transform: scale(1.3); } 100% { transform: scale(1); } }
+
+/* 加载指示器 */
+.loading-indicator { text-align: center; padding: 15px; color: rgba(255,255,255,0.5); font-size: 13px; display: none; }
+
+/* ================= 评论输入区 ================= */
+.comment-input-wrapper { position: absolute; bottom: 0; left: 0; width: 100%; background-color: #161823; border-top: 1px solid rgba(255,255,255,0.1); display: flex; flex-direction: column; z-index: 101; transition: background-color 0.2s; }
+.replying-to-bar { padding: 8px 15px 0; font-size: 12px; color: rgba(255,255,255,0.5); display: flex; justify-content: space-between; align-items: center; }
+.replying-to-bar i { cursor: pointer; padding: 4px; }
+.input-main { padding: 10px 15px; display: flex; align-items: center; gap: 10px; transition: all 0.2s; }
+.input-box-wrapper { flex: 1; }
+.text-input-container { background: rgba(255,255,255,0.1); border-radius: 20px; padding: 10px 15px; display: flex; align-items: center; position: relative; }
+.text-input-container input { width: 100%; background: transparent; border: none; color: #ffffff; outline: none; font-size: 14px; }
+.text-input-container input::placeholder { color: rgba(255,255,255,0.5); }
+
+.voice-input-container { background: rgba(255,255,255,0.1); border-radius: 20px; padding: 10px 15px; justify-content: center; align-items: center; font-size: 15px; font-weight: bold; color: #ffffff; cursor: pointer; user-select: none; transition: background 0.2s, transform 0.1s; }
+.voice-input-container:active { background: rgba(255,255,255,0.2); }
+.voice-input-container.recording { background: #fe2c55; color: #fff; transform: scale(0.98); }
+
+.toolbar-icons { display: flex; gap: 16px; color: #ffffff; font-size: 20px; }
+
+/* 展开状态 */
+.comment-input-wrapper.keyboard-open { background-color: #161823; box-shadow: 0 -5px 20px rgba(0,0,0,0.5); }
+.comment-input-wrapper.keyboard-open .input-main { flex-direction: column; align-items: stretch; padding-bottom: 5px; }
+.comment-input-wrapper.keyboard-open .default-icons { display: none; }
+.expanded-toolbar { display: flex; justify-content: space-between; align-items: center; padding: 5px 15px 10px; }
+.left-icons { display: flex; gap: 20px; color: #ffffff; font-size: 22px; align-items: center; }
+.left-icons i { cursor: pointer; }
+.send-btn { background: #fe2c55; color: #fff; padding: 6px 15px; border-radius: 16px; font-size: 14px; font-weight: bold; cursor: pointer; opacity: 0.5; transition: opacity 0.2s; }
+.send-btn.active { opacity: 1; }
+
+.mock-keyboard { height: 0; background: #000000; transition: height 0.2s; width: 100%; border-top: 1px solid rgba(255,255,255,0.1); }
+.comment-input-wrapper.keyboard-open .mock-keyboard { height: 260px; }
+
+/* ================= 声音口袋页面 ================= */
+.voice-pocket-page {
+    position: absolute; /* 相对于 app-container 定位 */
+    top: 0;
+    left: 0; /* 恢复为 0，因为在 app-container 内部本身就会填满父级 */
+    width: 100%;
+    height: 100%; /* 高度直接跟随 app-container */
+    background-color: #193041; /* 使用 Mesh Gradient 的深色底色 */
+    z-index: 999;
+    transform: translateX(100%); /* 默认在右侧隐藏 */
+    transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+    display: flex;
+    flex-direction: column;
+    color: white;
+    /* 防止内部元素超出页面导致滚动 */
+    overflow: hidden;
+    /* 不需要自己再写 max-width，因为它已经被外层 app-container 限制在 393px 了 */
+}
+
+/* Mesh Gradient 纯动效背景 */
+.mesh-bg {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.mesh-blob {
+    position: absolute;
+    filter: blur(90px); /* 强烈模糊形成弥散融合感 */
+    border-radius: 50%;
+    opacity: 0.8;
+    animation: mesh-swirl 20s infinite alternate ease-in-out;
+}
+
+.mesh-blob.color-1 {
+    top: -10%; left: -20%;
+    width: 400px; height: 400px;
+    background-color: #1B6285;
+    animation-duration: 25s;
+}
+
+.mesh-blob.color-2 {
+    bottom: -10%; right: -20%;
+    width: 450px; height: 450px;
+    background-color: #4696B3;
+    animation-duration: 22s;
+    animation-delay: -5s;
+}
+
+.mesh-blob.color-3 {
+    top: 30%; left: 10%;
+    width: 350px; height: 350px;
+    background-color: #A1A498;
+    animation-duration: 28s;
+    animation-delay: -10s;
+}
+
+@keyframes mesh-swirl {
+    0% { transform: translate(0, 0) scale(1) rotate(0deg); }
+    50% { transform: translate(15%, 15%) scale(1.2) rotate(180deg); }
+    100% { transform: translate(-10%, 25%) scale(0.9) rotate(360deg); }
+}
+
+.voice-pocket-page.active {
+    transform: translateX(0); /* 滑入屏幕 */
+}
+
+/* 简单的头部导航 */
+.pocket-header {
+    display: flex;
+    align-items: center;
+    padding: 60px 20px 20px;
+    background: linear-gradient(to bottom, rgba(22, 24, 35, 0.8), transparent);
+    position: relative;
+    z-index: 10;
+}
+
+.pocket-back-btn {
+    font-size: 20px;
+    color: white;
+    cursor: pointer;
+    /* 确保返回按钮不被压缩 */
+    flex-shrink: 0;
+    /* 增加点击区域大小 */
+    padding: 10px;
+    margin-left: -10px; /* 抵消 padding 带来的视觉偏移 */
+    /* 提升层级，确保不被其他元素遮挡导致无法点击 */
+    position: relative;
+    z-index: 100;
+}
+
+.pocket-title-container {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    /* 稍微向左偏移以抵消返回按钮占据的空间，让标题真正居中 */
+    margin-left: -20px;
+}
+
+.pocket-title {
+    font-size: 18px;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+
+.pocket-subtitle {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.7);
+    margin-top: 6px;
+}
+
+/* ================= 页面顶部自然光照层 ================= */
+.pocket-top-ambient-light {
+    position: absolute;
+    width: 600px;
+    height: 400px;
+    left: 50%;
+    margin-left: -300px; /* 居中计算：600/2 = 300 */
+    top: -100px;
+    background: radial-gradient(ellipse at top, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0) 70%);
+    filter: blur(40px);
+    z-index: -1;
+    pointer-events: none;
+}
+
+/* ================= 粒子动画层 ================= */
+.particle-container {
+    position: absolute;
+    width: 100%;
+    /* 限制在屏幕上半部分 60% 区域 */
+    height: 60vh; 
+    top: 0; 
+    left: 0;
+    z-index: -1;
+    pointer-events: none;
+    overflow: hidden;
+    /* 底部添加遮罩，让粒子在往下掉或者生成时自然淡出，避免生硬截断 */
+    -webkit-mask-image: linear-gradient(to bottom, black 80%, transparent 100%);
+    mask-image: linear-gradient(to bottom, black 80%, transparent 100%);
+}
+
+.particle {
+    position: absolute;
+    /* 增强质感：中心非常亮，边缘带一点青蓝色调的柔和光晕 */
+    background: radial-gradient(circle, rgba(255,255,255,1) 0%, rgba(180,240,255,0.6) 30%, rgba(255,255,255,0) 70%);
+    border-radius: 50%;
+    pointer-events: none;
+    /* 添加一点额外的模糊来模拟散焦感 (Bokeh) */
+    filter: blur(1px);
+    /* 组合漂浮和闪烁动画 */
+    animation: particle-float linear infinite, particle-flicker ease-in-out infinite alternate;
+}
+
+/* 扩大的漂浮路径 */
+@keyframes particle-float {
+    0% {
+        transform: translateY(100px) scale(0.5);
+        opacity: 0;
+    }
+    10% {
+        opacity: 0; /* 延迟显现 */
+    }
+    30% {
+        opacity: 1; /* 达到最亮 */
+    }
+    70% {
+        opacity: 0.8;
+    }
+    100% {
+        /* 漂浮得更高，放大更多以模拟靠近镜头失焦的效果 */
+        transform: translateY(-250px) scale(2.5);
+        opacity: 0;
+    }
+}
+
+/* 增加呼吸闪烁感 */
+@keyframes particle-flicker {
+    0% { filter: blur(1px) brightness(1); }
+    100% { filter: blur(3px) brightness(1.5); }
+}
+
+/* ================= 磁带滑动选择器 ================= */
+.cassette-swiper-container {
+    position: relative;
+    width: 100%;
+    height: 380px; /* 增加高度以容纳圆弧排列 */
+    /* 使用负的 margin-top 让整体滑动组件往上移动 */
+    margin-top: -60px;
+    /* 取消 overflow: hidden，允许放大后的图片溢出显示 */
+    overflow: visible;
+    /* 允许触摸操作 */
+    touch-action: pan-y pinch-zoom;
+}
+
+.cassette-track {
+    display: flex;
+    align-items: center;
+    height: 100%;
+    width: fit-content;
+    /* 动画过渡，当手松开时平滑归位 */
+    transition: transform 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    /* 初始状态会由JS接管计算 */
+    overflow: visible;
+}
+
+.cassette-item {
+    width: 280px; /* 恢复正常宽度 */
+    height: 180px; /* 恢复正常高度 */
+    flex-shrink: 0;
+    margin: 0 -10px; /* 稍微有一点重叠即可，不用太多 */
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    /* 3D 变换原点 */
+    transform-origin: center center;
+    transition: transform 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94), opacity 0.3s ease;
+    overflow: visible;
+}
+
+/* 占位矩形，现在作为三层结构的相对定位容器 */
+.cassette-placeholder {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    /* 允许内容溢出显示 */
+    overflow: visible;
+    /* 整个容器的缩放动画（内部层会跟随缩放） */
+    transition: transform 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94), filter 0.3s ease;
+}
+
+/* 所有层的通用样式 */
+.cassette-layer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+}
+
+/* 底层：背景图 */
+.layer-bottom {
+    background-size: contain; 
+    background-repeat: no-repeat;
+    background-position: center center;
+    z-index: 1;
+}
+
+/* 中间层：包含两个齿轮 div */
+.layer-middle {
+    z-index: 2;
+    /* 取消 flex 布局，使用绝对定位来精确控制齿轮位置 */
+    pointer-events: none; 
+}
+
+/* 齿轮通用样式 */
+.cassette-gear {
+    position: absolute;
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center center;
+    /* 去掉背景色和圆角，完全依赖图片 */
+    transform-origin: center center;
+    /* 通过 CSS 变量来控制旋转角度，便于在 JS 中平滑插值 */
+    transform: rotate(var(--gear-rotation, 0deg));
+}
+
+/* 左侧齿轮位置 */
+.left-gear {
+    width: 50px; 
+    height: 50px;
+    left: 85px;
+    top: 66px;
+}
+
+/* 右侧齿轮位置 */
+.right-gear {
+    width: 24px; 
+    height: 58px;
+    right: 95px;
+    top: 63px;
+}
+
+/* 顶层：未来的外壳图 */
+.layer-top {
+    background-size: contain; 
+    background-repeat: no-repeat;
+    background-position: center center;
+    z-index: 3;
+    pointer-events: none;
+    transform: scale(0.58); /* 以中心为基点缩小 */
+    transform-origin: center center;
+}
+
+.swipe-hint {
+    text-align: center;
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.8);
+    margin-top: 10px;
+}
+
+.voice-type-switch {
+    text-align: center;
+    font-size: 14px;
+    font-weight: bold;
+    margin-top: 6px;
+}
+
+/* 底部内容区（包含歌声信息和创作面板） */
+.bottom-content-wrapper {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    /* 使用 safe-area-inset-bottom 适配全面屏底部小黑条 */
+    padding: 0 20px calc(40px + env(safe-area-inset-bottom)) 20px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    z-index: 10;
+}
+
+
+/* 底部背景图片层 */
+.pocket-bottom-bg-image {
+    position: absolute;
+    /* 覆盖整个底部内容区的范围，或者你可以根据需要调整宽高 */
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 600px; /* 足够覆盖下半屏的高度 */
+    background-size: cover;
+    background-position: bottom center;
+    background-repeat: no-repeat;
+    /* 放在最底层，在内容背后 */
+    z-index: -2; 
+    pointer-events: none;
+    /* 添加一点透明度或者混合模式让它更好地融入背景（可选） */
+    opacity: 0.8;
+}
+
+/* 歌声信息区 */
+.voice-info-section {
+    display: flex;
+    justify-content: space-between;
+    align-items: center; /* 改为居中对齐 */
+    margin-bottom: 24px;
+}
+
+.voice-info-left h2 {
+    font-size: 18px; /* 缩小到与下方 h3 (用这段歌声即刻创作！) 一致的大小 */
+    font-weight: bold;
+    margin: 0 0 8px 0;
+    color: #ffffff;
+}
+
+.tag-identified {
+    background: rgba(255, 255, 255, 0.15); /* 调整为更接近图中的半透明底色 */
+    padding: 4px 12px;
+    border-radius: 20px; /* 图中是全圆角 */
+    font-size: 13px;
+    display: inline-block;
+    margin-bottom: 12px;
+    color: #92d1a3;
+}
+
+.voice-stats {
+    display: flex;
+    align-items: center;
+    gap: 16px; /* 两个统计项之间的间距 */
+    font-size: 14px;
+    color: rgba(255, 255, 255, 0.9);
+}
+
+.stat-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.stat-icon {
+    width: 16px;
+    height: 16px;
+    object-fit: contain;
+    /* 调整图片颜色以匹配文字颜色（假设原图是纯白，如果本来就是对的就不需要） */
+    opacity: 0.9;
+}
+
+.voice-player-large {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    justify-content: flex-end; /* 让整个播放器容器（包含按钮和波形）靠右对齐 */
+}
+
+.play-btn-large {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.2);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    color: white;
+    font-size: 14px;
+    flex-shrink: 0;
+    transition: background 0.2s;
+}
+
+.play-btn-large:hover {
+    background: rgba(255, 255, 255, 0.3);
+}
+
+.voice-waveform-large {
+    flex: 0 0 85px; /* 固定宽度缩短为 170px 的一半：85px */
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end; /* 内部条也靠右对齐 */
+    gap: 3px; /* 使用固定的 gap 来控制条与条之间的间距 */
+    padding: 0;
+    box-sizing: border-box;
+    position: relative;
+    cursor: pointer;
+    overflow: hidden; /* 如果真超出了，隐藏溢出部分 */
+}
+
+.voice-waveform-large .bar {
+    width: 3px; /* 稍微调细一点条的宽度，配合更大的间距显得更精致 */
+    background: rgba(255,255,255,0.3); /* 默认颜色稍微调暗，增加未播放和已播放的对比度 */
+    border-radius: 2px;
+    transition: background 0.3s ease, transform 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94); /* 增加平滑的背景色和缩放过渡 */
+    pointer-events: none;
+    /* 增加轻微的发光，让它看起来更灵动 */
+    box-shadow: 0 0 4px rgba(255, 255, 255, 0.1);
+}
+
+.voice-waveform-large .bar.played {
+    background: rgba(255, 255, 255, 1); /* 已播放的颜色更纯白 */
+    box-shadow: 0 0 8px rgba(255, 255, 255, 0.6); /* 已播放的柱子发光更强 */
+    transform: scaleY(1.1); /* 已播放的柱子稍微放大一点，形成一种跳动的错觉 */
+}
+
+.voice-waveform-large .voice-progress-line {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 2px;
+    background: linear-gradient(to bottom, rgba(255,255,255,0), #ffffff, rgba(255,255,255,0));
+    z-index: 3;
+    pointer-events: none;
+}
+
+/* 底部创作面板 */
+.creation-panel {
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    /* 给内容留出内边距，使背景不紧贴文字 */
+    padding: 24px 20px 40px 20px;
+    /* 将内容区域向左右扩展以抵消外层 padding，使其占满全宽 */
+    margin-left: -20px;
+    margin-right: -20px;
+    /* 底部需要延伸到底 */
+    margin-bottom: -40px;
+    /* 增加左上和右上圆角 */
+    border-radius: 28px 28px 0 0;
+    /* 玻璃拟态描边 */
+    border-top: 1px solid rgba(255, 255, 255, 0.15);
+    border-left: 1px solid rgba(255, 255, 255, 0.05);
+    border-right: 1px solid rgba(255, 255, 255, 0.05);
+    /* 如果背景需要轻微的模糊或者发光可以加上下面这行，增强玻璃感 */
+    box-shadow: 0 -4px 30px rgba(0, 0, 0, 0.1);
+    /* 防止子元素溢出圆角 */
+    overflow: hidden;
+}
+
+/* 创作面板的深色背景底 */
+.creation-panel-bg {
+    position: absolute;
+    width: 542px;
+    height: 454px;
+    left: 50%;
+    margin-left: -271px; /* 居中计算：542/2 = 271 */
+    /* 让背景紧贴顶部，并向下延伸 */
+    top: 0;
+    background: rgba(29, 30, 35, 0.3); /* 稍微增加一点不透明度，让玻璃感更实一点 */
+    /* 增加背景模糊，实现玻璃拟态的核心 */
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-radius: 28px 28px 0 0; /* 上面两个圆角 28px */
+    z-index: -1;
+}
+
+.panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+}
+
+.panel-title h3 {
+    font-size: 18px;
+    font-weight: bold;
+    margin: 0 0 4px 0;
+    color: #ffffff;
+}
+
+.panel-title p {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.7);
+    margin: 0;
+}
+
+.unlock-count {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.7);
+    margin-bottom: 2px;
+}
+
+.template-grid {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    padding-bottom: 20px;
+    padding-left: 20px; /* 恢复被 overflow 遮挡的左侧内边距 */
+    padding-right: 20px; /* 恢复被 overflow 遮挡的右侧内边距 */
+    /* 修正因为外层加了 overflow:hidden 导致两边贴边的问题 */
+    margin-left: -20px;
+    margin-right: -20px;
+    scrollbar-width: none;
+}
+.template-grid::-webkit-scrollbar { display: none; }
+
+.template-card {
+    min-width: 110px;
+    height: 150px;
+    border-radius: 8px;
+    background-size: cover;
+    background-position: center;
+    position: relative;
+    color: white;
+    flex-shrink: 0;
+    overflow: hidden;
+    cursor: pointer;
+}
+
+.template-card::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 60%;
+    background: linear-gradient(to top, rgba(0,0,0,0.8), transparent);
+    z-index: 1;
+}
+
+/* 使用图片代替原图 */
+.template-card.t1 { background-image: url('video/a.png'); }
+.template-card.t2 { background-image: url('video/b.png'); }
+.template-card.t3 { background-image: url('video/c.png'); }
+
+.card-icon {
+    position: absolute;
+    top: 6px;
+    right: 8px;
+    color: white;
+    font-size: 14px;
+    z-index: 2;
+}
+
+.card-icon-img {
+    position: absolute;
+    top: 6px;
+    right: 8px;
+    width: 20px;
+    height: 20px;
+    z-index: 2;
+}
+
+.card-text {
+    position: absolute;
+    bottom: 28px;
+    left: 8px;
+    right: 8px;
+    font-size: 8px;
+    color: rgba(255,255,255,0.9);
+    z-index: 2;
+    line-height: 1.3;
+    display: -webkit-box;
+    -webkit-line-clamp: 6;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    transform: scale(0.9);
+    transform-origin: left bottom;
+}
+
+.template-card .likes {
+    position: absolute;
+    bottom: 8px;
+    left: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    color: white;
+    z-index: 2;
+}
+
+.template-card .likes .title {
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.template-card .likes .subtitle {
+    font-size: 10px;
+    opacity: 0.8;
+}
+
+.create-btn {
+    background: white;
+    color: #161823;
+    width: calc(100% - 8px);
+    margin: 0 auto;
+    padding: 14px;
+    border-radius: 24px;
+    font-size: 16px;
+    font-weight: bold;
+    border: none;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+}
+
+/* 模板视频全屏播放容器 */
+.template-video-container {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: black;
+    z-index: 9999;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    opacity: 0;
+    transform: scale(0.8);
+    transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    pointer-events: none; /* 隐藏时不接收点击事件 */
+}
+
+.template-video-container.show {
+    opacity: 1;
+    transform: scale(1);
+    pointer-events: auto; /* 显示时恢复接收点击事件 */
+}
+
+/* 图片/视频选择器弹窗 */
+.photo-picker-modal {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: white;
+    z-index: 10000;
+    display: flex;
+    flex-direction: column;
+    transform: translateY(100%);
+    transition: transform 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+.photo-picker-modal.show {
+    transform: translateY(0);
+}
+
+.photo-picker-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    background-color: #fff;
+}
+
+.picker-top-bar {
+    display: flex;
+    align-items: center;
+    padding: 16px;
+    position: relative;
+    padding-top: calc(env(safe-area-inset-top, 40px) + 24px); /* 适配刘海屏并额外往下移 */
+}
+
+.picker-top-bar .close-picker {
+    font-size: 24px;
+    color: #000;
+    cursor: pointer;
+    position: absolute;
+    left: 16px;
+    bottom: 16px; /* 确保图标和文字底部对齐 */
+}
+
+.picker-title {
+    flex: 1;
+    text-align: center;
+    font-size: 18px;
+    font-weight: 600;
+    color: #000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.picker-tabs {
+    display: flex;
+    justify-content: space-around;
+    padding: 12px 16px 8px 16px;
+    font-size: 16px;
+    color: #666;
+}
+
+.picker-tabs span {
+    cursor: pointer;
+    padding-bottom: 8px;
+}
+
+.picker-tabs span.active {
+    color: #000;
+    font-weight: 600;
+    position: relative;
+}
+
+.picker-tabs span.active::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 32px;
+    height: 3px;
+    background-color: #000;
+    border-radius: 2px;
+}
+
+.picker-grid {
+    flex: 1;
+    padding: 1px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1px;
+    overflow-y: auto;
+    background-color: #fff;
+    align-content: start;
+}
+
+.picker-item {
+    position: relative;
+    aspect-ratio: 1;
+    cursor: pointer;
+}
+
+.picker-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.picker-item .select-circle {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 24px;
+    height: 24px;
+    border: 2px solid rgba(255, 255, 255, 0.8);
+    border-radius: 50%;
+    box-sizing: border-box;
+}
+
+.picker-item.selected .select-circle {
+    background-color: #FE2C55;
+    border-color: #FE2C55;
+}
+
+.picker-item.selected .select-circle::after {
+    content: '';
+    position: absolute;
+    top: 45%;
+    left: 50%;
+    transform: translate(-50%, -50%) rotate(45deg);
+    width: 6px;
+    height: 10px;
+    border-right: 2px solid white;
+    border-bottom: 2px solid white;
+}
+
+.picker-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 16px;
+    border-top: 1px solid #f0f0f0;
+    background-color: #fff;
+    padding-bottom: calc(env(safe-area-inset-bottom, 16px) + 12px);
+}
+
+.picker-footer span {
+    font-size: 13px;
+    color: #999;
+}
+
+.picker-footer .confirm-btn {
+    background-color: #f0f0f0;
+    color: #999;
+    border: none;
+    padding: 10px 24px;
+    border-radius: 4px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.picker-footer .confirm-btn.active {
+    background-color: #FE2C55;
+    color: white;
+}
+
+/* 进度条弹窗 */
+.progress-modal {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: white;
+    z-index: 10001;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    border-radius: 20px 20px 0 0;
+    animation: slideUp 0.3s ease-out;
+}
+
+.progress-modal .close-progress {
+    position: absolute;
+    top: 24px;
+    right: 24px;
+    width: 32px;
+    height: 32px;
+    background-color: #f0f0f0;
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 16px;
+    color: #333;
+    cursor: pointer;
+}
+
+.progress-content {
+    text-align: center;
+}
+
+.progress-circle-container {
+    position: relative;
+    width: 100px;
+    height: 100px;
+    margin: 0 auto 32px auto;
+}
+
+.progress-bg-img {
+    width: 100%;
+    height: 100%;
+    border-radius: 12px;
+    object-fit: cover;
+}
+
+.progress-ring {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) rotate(-90deg);
+    z-index: 2;
+}
+
+.progress-ring__circle {
+    transition: stroke-dashoffset 0.1s;
+    transform-origin: 50% 50%;
+    stroke-dasharray: 226; /* 2 * pi * r (36) */
+    stroke-dashoffset: 226;
+    stroke: white;
+    stroke-linecap: round;
+}
+
+.progress-text {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    color: white;
+    font-weight: bold;
+    font-size: 16px;
+    z-index: 3;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.5);
+}
+
+.progress-content h3 {
+    font-size: 20px;
+    font-weight: 600;
+    margin-bottom: 12px;
+    color: #000;
+}
+
+.progress-content p {
+    font-size: 14px;
+    color: #999;
+}
+
+/* 编辑发布页 */
+.edit-publish-page {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-image: url('video/dd.png');
+    background-size: cover;
+    background-position: center;
+    z-index: 10002;
+    display: none;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.edit-publish-page.show {
+    display: flex;
+    animation: fadeIn 0.3s ease-in;
+}
+
+.edit-header {
+    display: flex;
+    align-items: center;
+    padding: calc(env(safe-area-inset-top, 40px) + 24px) 16px 16px 16px;
+    color: white;
+}
+
+.edit-header .back-btn {
+    font-size: 24px;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.5);
+    cursor: pointer;
+}
+
+.music-tag {
+    margin: 0 auto;
+    background-color: rgba(0, 0, 0, 0.4);
+    padding: 6px 12px;
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    backdrop-filter: blur(4px);
+}
+
+.edit-right-tools {
+    position: absolute;
+    right: 16px;
+    top: calc(env(safe-area-inset-top, 40px) + 84px);
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    align-items: center;
+}
+
+.tool-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    color: white;
+    gap: 4px;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.5);
+}
+
+.tool-item i {
+    font-size: 24px;
+    filter: drop-shadow(0 1px 4px rgba(0,0,0,0.5));
+}
+
+.tool-item span {
+    font-size: 10px;
+}
+
+.edit-bottom-area {
+    padding: 0 16px calc(env(safe-area-inset-bottom, 20px) + 16px) 16px;
+    background: linear-gradient(to top, rgba(0,0,0,0.8) 0%, transparent 100%);
+}
+
+.music-sync-hint {
+    text-align: center;
+    color: white;
+    font-size: 12px;
+    margin-bottom: 12px;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.5);
+}
+
+.template-selector-scroll-wrapper {
+    margin-bottom: 16px;
+    margin-left: -16px;
+    margin-right: -16px;
+}
+
+.template-selector-scroll {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    padding-bottom: 16px;
+    padding-top: 16px; /* 为放大的卡片预留空间 */
+    align-items: center; /* 确保放大时垂直居中 */
+    /* 隐藏滚动条 */
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    /* 允许惯性滚动 */
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: none; /* 移除强制吸附，让滑动更自由 */
+}
+
+.template-selector-scroll::-webkit-scrollbar {
+    display: none;
+}
+
+.template-thumb {
+    width: 60px;
+    height: 80px; /* 矩形卡片，高度大于宽度 */
+    border-radius: 8px;
+    overflow: hidden;
+    flex-shrink: 0;
+    border: 2px solid transparent;
+    transition: transform 0.2s ease, border-color 0.2s ease; /* 添加平滑过渡动画 */
+    scroll-snap-align: none;
+    cursor: pointer;
+}
+
+.template-thumb.active {
+    border-color: white;
+    transform: scale(1.15); /* 选中的稍微放大一点 */
+}
+
+.template-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.publish-actions {
+    display: flex;
+    gap: 12px;
+}
+
+.limit-daily-btn {
+    flex: 1;
+    background-color: rgba(255,255,255,0.2);
+    backdrop-filter: blur(10px);
+    color: white;
+    border: none;
+    border-radius: 4px;
+    padding: 12px;
+    font-size: 15px;
+    font-weight: 600;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+}
+
+.next-step-btn {
+    flex: 1;
+    background-color: #FE2C55;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    padding: 12px;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+@keyframes slideUp {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.template-video-container video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.template-video-close-area {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 40%;
+    height: 20%;
+    z-index: 10000;
+    cursor: pointer;
+}
+
+/* 声音口袋底部背景黑边渐变 */
+.pocket-bottom-gradient {
+    position: absolute;
+    width: 640px;
+    height: 597px;
+    left: 50%;
+    margin-left: -320px; /* 居中计算：640/2 = 320 */
+    /* 覆盖在背景之上，稍微往下移动超出版心，超出部分隐藏 */
+    bottom: -40px; 
+    background: linear-gradient(180deg, rgba(3, 3, 3, 0.2) 0%, rgba(0, 0, 0, 0.73) 85.14%);
+    filter: blur(37.35px);
+    border-radius: 24px 24px 0px 0px;
+    /* 层级在 React 背景(-2)之上，在页面内容(默认auto/0)之下 */
+    z-index: -1; 
+    pointer-events: none;
+}
+
+/* ================= 录音交互蒙层 ================= */
+.recording-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 200; display: flex; justify-content: center; align-items: center; opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+.recording-overlay.active { opacity: 1; pointer-events: auto; }
+
+.recording-box { background: rgba(22, 24, 35, 0.9); border-radius: 20px; padding: 30px; display: flex; flex-direction: column; align-items: center; min-width: 180px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); transition: transform 0.2s ease, background 0.2s; }
+.recording-box.cancel-state { background: rgba(254, 44, 85, 0.9); transform: scale(1.05); }
+
+.recording-mic { font-size: 40px; color: #fff; margin-bottom: 20px; }
+.recording-box.cancel-state .recording-mic { color: rgba(255,255,255,0.8); }
+
+.recording-waves { display: flex; gap: 6px; align-items: flex-end; height: 30px; margin-bottom: 20px; }
+.recording-waves .wave { width: 4px; background: #fe2c55; border-radius: 2px; animation: recordingWave 1s infinite ease-in-out alternate; }
+.recording-waves .wave:nth-child(2) { animation-delay: 0.2s; }
+.recording-waves .wave:nth-child(3) { animation-delay: 0.4s; }
+.recording-waves .wave:nth-child(4) { animation-delay: 0.6s; }
+.recording-waves .wave:nth-child(5) { animation-delay: 0.8s; }
+@keyframes recordingWave { 0% { height: 5px; } 100% { height: 30px; } }
+.recording-box.cancel-state .recording-waves .wave { background: #fff; animation: none; height: 5px; }
+
+.recording-time { font-size: 24px; font-weight: bold; color: #fff; font-variant-numeric: tabular-nums; margin-bottom: 15px; }
+
+.recording-tips { font-size: 14px; color: rgba(255,255,255,0.9); margin-bottom: 8px; }
+.recording-cancel-tips { font-size: 12px; color: rgba(255,255,255,0.5); }
+
+.recording-box.cancel-state .recording-tips { color: #fff; font-weight: bold; font-size: 16px; }
+.recording-box.cancel-state .recording-cancel-tips { opacity: 0; }
+
+/* 自定义图标样式 */
+.custom-tool-icon {
+    width: 24px;
+    height: 24px;
+    filter: drop-shadow(0 1px 4px rgba(0,0,0,0.5));
+    border-radius: 4px; /* 增加圆角 */
+    overflow: hidden;
+}
+
+.custom-btn-icon {
+    width: 18px;
+    height: 18px;
+    /* douyin-2.svg 原本是黑色的，用滤镜反转成白色并提亮 */
+    filter: invert(1) brightness(200%);
+}
+
+.custom-title-icon {
+    width: 20px;
+    height: 20px;
+    filter: invert(1) brightness(200%);
+    vertical-align: middle;
+    margin-right: 4px;
+}

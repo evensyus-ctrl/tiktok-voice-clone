@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Tiktok Clone UI - Pro Comments</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- 引入 Supabase 官方 SDK -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    
+    <!-- 引入 TensorFlow.js 和 YAMNet 相关库进行本地纯前端高精度声音分类 -->
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@3.21.0/dist/tf.min.js"></script>
+
+    <!-- 配置 Import Map 以支持 React 和相关库的 ESM 导入 -->
+    <script type="importmap">
+    {
+      "imports": {
+        "react": "https://esm.sh/react@18.2.0",
+        "react-dom/client": "https://esm.sh/react-dom@18.2.0/client",
+        "@paper-design/shaders-react": "https://esm.sh/@paper-design/shaders-react@0.0.72?deps=react@18.2.0"
+      }
+    }
+    </script>
+    <!-- 引入 Babel 用于在浏览器中实时编译 JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- 主内容区 -->
+        <div class="main-video-area" id="mainVideoArea">
+            <video class="video-player" src="video.webm" loop autoplay playsinline></video>
+            <div class="play-pause-overlay" id="playOverlay"><i class="fas fa-play"></i></div>
+            <div class="top-nav" id="topNav">
+                <div class="nav-left" id="navLeft"><i class="fas fa-bars"></i></div>
+                <div class="nav-center" id="navCenter">
+                    <span>同城</span><span>直播</span><span>热点</span><span>精选</span><span>商城</span><span class="active">推荐</span>
+                </div>
+                <div class="nav-right" id="navRight"><i class="fas fa-search"></i></div>
+            </div>
+            <div class="sidebar">
+                <div class="profile">
+                    <img src="https://api.dicebear.com/7.x/adventurer/svg?seed=Felix" alt="Profile">
+                    <div class="add-btn"><i class="fas fa-plus"></i></div>
+                </div>
+                <div class="action-item"><i class="fas fa-heart"></i><span>1.7万</span></div>
+                <div class="action-item" id="openCommentBtn"><i class="fas fa-comment-dots"></i><span id="totalCommentCountIcon">24</span></div>
+                <div class="action-item"><i class="fas fa-star"></i><span>921</span></div>
+                <div class="action-item"><i class="fas fa-share" style="transform: scaleX(-1);"></i><span>6270</span></div>
+                <div class="action-item record-disc"><img src="https://api.dicebear.com/7.x/adventurer/svg?seed=Music" alt="Disc"></div>
+            </div>
+            <div class="bottom-info">
+                <div class="music-tag"><span class="music-icon"><i class="fas fa-music"></i></span> 汽水音乐 | 听视频歌曲完整版</div>
+                <div class="author">@小八的弹唱日记</div>
+                <div class="description">第6集 | 眼泪若嫌多 用背脊唱情歌 #小八 <i class="fas fa-chevron-down"></i></div>
+            </div>
+        </div>
+
+        <!-- 底部 Tab 导航 -->
+        <div class="bottom-tab-bar">
+            <div class="tab-item active">首页</div>
+            <div class="tab-item">朋友</div>
+            <div class="tab-item"><div class="add-button"><i class="fas fa-plus"></i></div></div>
+            <div class="tab-item">消息<span class="badge">1</span></div>
+            <div class="tab-item">我</div>
+        </div>
+
+        <!-- 评论区面板 -->
+        <div class="comment-panel" id="commentPanel">
+            <!-- 评论区头部 -->
+            <div class="comment-header">
+                <div class="search-hint">
+                    <span class="search-text">大家都在搜：<span class="highlight">odd 视频剪辑方法步骤<i class="fas fa-search search-icon-small"></i></span></span>
+                    <div class="header-actions">
+                        <div class="action-btn-circle">
+                            <i class="fas fa-expand"></i>
+                        </div>
+                        <div class="action-btn-circle" id="closeCommentBtn">
+                            <i class="fas fa-times"></i>
+                        </div>
+                    </div>
+                </div>
+                <div class="comment-count" id="totalCommentCount">0 条评论</div>
+            </div>
+            
+            <div class="comment-list" id="commentList">
+                <!-- 动态渲染内容区 -->
+            </div>
+            <!-- 加载状态 -->
+            <div class="loading-indicator" id="loadingIndicator">
+                <i class="fas fa-spinner fa-spin"></i> 正在加载更多...
+            </div>
+
+            <!-- 评论输入区 -->
+            <div class="comment-input-wrapper" id="commentInputWrapper">
+                <div class="replying-to-bar" id="replyingToBar" style="display: none;">
+                    <span>回复 @<span id="replyingToName"></span></span>
+                    <i class="fas fa-times" id="cancelReplyBtn"></i>
+                </div>
+                <div class="input-main">
+                    <div class="input-box-wrapper">
+                        <div class="text-input-container" id="textInputContainer">
+                            <input type="text" placeholder="爱评论的人，运气不会差" id="commentInput" maxlength="200">
+                        </div>
+                        <div class="voice-input-container" id="voiceInputContainer" style="display: none;">
+                            <span id="voiceInputText">按住 说话</span>
+                        </div>
+                    </div>
+                    <div class="toolbar-icons default-icons" id="defaultIcons">
+                        <i class="far fa-image"></i>
+                        <i class="fas fa-at"></i>
+                        <i class="far fa-smile"></i>
+                    </div>
+                </div>
+                
+                <div class="expanded-toolbar" id="expandedToolbar" style="display: none;">
+                    <div class="left-icons">
+                        <i class="far fa-image"></i>
+                        <i class="fas fa-at"></i>
+                        <i class="far fa-smile"></i>
+                        <i class="fas fa-microphone" id="toggleVoiceBtn"></i>
+                    </div>
+                    <div class="send-btn" id="sendBtn">发送</div>
+                </div>
+                
+                <div class="mock-keyboard" id="mockKeyboard"></div>
+            </div>
+        </div>
+        
+        <!-- 录音时的全屏遮罩及动效提示 -->
+        <div class="recording-overlay" id="recordingOverlay">
+            <div class="recording-box">
+                <div class="recording-mic">
+                    <i class="fas fa-microphone"></i>
+                </div>
+                <div class="recording-waves">
+                    <div class="wave"></div>
+                    <div class="wave"></div>
+                    <div class="wave"></div>
+                    <div class="wave"></div>
+                    <div class="wave"></div>
+                </div>
+                <div class="recording-time" id="recordingTime">0:00</div>
+                <div class="recording-tips" id="recordingTips">松开 发送</div>
+                <div class="recording-cancel-tips" id="recordingCancelTips">上滑 取消发送</div>
+            </div>
+        </div>
+        <!-- 声音口袋页面容器 (初始隐藏)，移到 app-container 内部 -->
+        <!-- 这样它就完全受 app-container 的 450px 限制 -->
+        <div id="voicePocketPage" class="voice-pocket-page">
+            <!-- 声音口袋页面内容将由 JS 动态渲染 -->
+        </div>
+
+        <!-- 模板视频全屏播放容器 -->
+        <div id="templateVideoContainer" class="template-video-container" style="display: none;">
+            <video id="templateVideoPlayer" playsinline></video>
+            <div class="template-video-close-area" onclick="closeTemplateVideo()"></div>
+        </div>
+
+        <!-- 图片/视频选择器弹窗 -->
+        <div id="photoPickerModal" class="photo-picker-modal">
+            <div class="photo-picker-content">
+                <div class="picker-top-bar">
+                    <i class="fas fa-times close-picker" onclick="closePhotoPicker()"></i>
+                    <div class="picker-title">
+                        Recents <i class="fas fa-chevron-down" style="font-size: 14px; margin-left: 4px; color: #333;"></i>
+                    </div>
+                </div>
+                <div class="picker-tabs">
+                    <span class="active">全部</span>
+                    <span>视频</span>
+                    <span>图片</span>
+                    <span>动图</span>
+                </div>
+                <div class="picker-grid">
+                    <!-- 只显示一张图片供选择 -->
+                    <div class="picker-item">
+                        <img src="截屏2026-03-28 08.10.42.png" alt="photo">
+                        <div class="select-circle"></div>
+                    </div>
+                </div>
+                <div class="picker-footer">
+                    <span>选择素材，一键智能生成精彩视频</span>
+                    <button class="confirm-btn" onclick="startGenerateVideo()">一键成片</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 进度条弹窗 -->
+        <div id="progressModal" class="progress-modal" style="display: none;">
+            <i class="fas fa-times close-progress" onclick="cancelGenerate()"></i>
+            <div class="progress-content">
+                <div class="progress-circle-container">
+                    <img src="截屏2026-03-28 08.10.42.png" class="progress-bg-img" alt="bg">
+                    <svg class="progress-ring" width="80" height="80">
+                        <circle class="progress-ring__circle" stroke="white" stroke-width="4" fill="transparent" r="36" cx="40" cy="40"/>
+                    </svg>
+                    <span class="progress-text">0%</span>
+                </div>
+                <h3>合成中，很快就好...</h3>
+                <p>请不要在完成加载前退出</p>
+            </div>
+        </div>
+
+        <!-- 编辑发布页 -->
+        <div id="editPublishPage" class="edit-publish-page">
+            <div class="edit-header">
+                <i class="fas fa-chevron-left back-btn" onclick="closeEditPublishPage()"></i>
+                <div class="music-tag">
+                    <i class="fas fa-music"></i> <span id="editMusicName">@我创作的原声</span> <i class="fas fa-times close-music"></i>
+                </div>
+            </div>
+            
+            <div class="edit-right-tools">
+                <div class="tool-item"><i class="fas fa-cog"></i><span>设置</span></div>
+                <div class="tool-item"><i class="fas fa-font"></i><span>文字</span></div>
+                <div class="tool-item"><i class="fas fa-hashtag"></i><span>话题</span></div>
+                <div class="tool-item"><img src="shipin-2.svg" class="custom-tool-icon" alt="一键成片"><span>一键成片</span></div>
+                <div class="tool-item"><i class="far fa-smile"></i><span>贴纸</span></div>
+                <div class="tool-item"><i class="fas fa-adjust"></i><span>滤镜</span></div>
+                <div class="tool-item"><i class="fas fa-magic"></i><span>美颜</span></div>
+                <div class="tool-item"><i class="fas fa-chevron-down"></i><span>更多</span></div>
+            </div>
+
+            <div class="edit-bottom-area">
+                <div class="music-sync-hint">手绘专辑效果</div>
+                <div class="template-selector-scroll-wrapper">
+                    <div class="template-selector-scroll">
+                        <!-- 使用一个空的占位 div 将第一个元素推到中间 -->
+                        <div style="flex-shrink: 0; width: calc(50% - 30px);"></div>
+                        <div class="template-thumb active"><img src="video/dd.png"></div>
+                        <div class="template-thumb"><img src="video/dd.png"></div>
+                        <div class="template-thumb"><img src="video/dd.png"></div>
+                        <div class="template-thumb"><img src="video/dd.png"></div>
+                        <!-- 使用一个空的占位 div 将最后一个元素推到中间 -->
+                        <div style="flex-shrink: 0; width: calc(50% - 30px);"></div>
+                    </div>
+                </div>
+                <div class="publish-actions">
+                    <button class="limit-daily-btn"><img src="douyin-2.svg" class="custom-btn-icon" alt="限时日常"> 限时日常</button>
+                    <button class="next-step-btn">下一步</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+    
+    <!-- 隐藏的全局音频播放器 -->
+    <audio id="globalAudioPlayer" style="display: none;"></audio>
+
+    <!-- React 组件渲染逻辑 -->
+    <script type="text/babel" data-type="module">
+        import React from 'react';
+        import { createRoot } from 'react-dom/client';
+        import { MeshGradient } from '@paper-design/shaders-react';
+
+        let reactRoot = null;
+        let currentMeshColors = ['#1B6285', '#193041', '#4696B3', '#A1A498'];
+        let targetMeshColors = ['#1B6285', '#193041', '#4696B3', '#A1A498'];
+        let transitionAnimationId = null;
+
+        // 辅助函数：HEX 转 RGB
+        function hexToRgb(hex) {
+            let r = 0, g = 0, b = 0;
+            if (hex.length === 4) {
+                r = parseInt(hex[1] + hex[1], 16);
+                g = parseInt(hex[2] + hex[2], 16);
+                b = parseInt(hex[3] + hex[3], 16);
+            } else if (hex.length === 7) {
+                r = parseInt(hex.substring(1, 3), 16);
+                g = parseInt(hex.substring(3, 5), 16);
+                b = parseInt(hex.substring(5, 7), 16);
+            }
+            return { r, g, b };
+        }
+
+        // 辅助函数：RGB 转 HEX
+        function rgbToHex(r, g, b) {
+            return "#" + ((1 << 24) + (Math.round(r) << 16) + (Math.round(g) << 8) + Math.round(b)).toString(16).slice(1).toUpperCase();
+        }
+
+        window.renderReactMeshGradient = function(containerId, newColors) {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+            
+            let isInitialRender = false;
+            if (!reactRoot) {
+                reactRoot = createRoot(container);
+                isInitialRender = true;
+            }
+
+            if (newColors) {
+                // 如果传入的颜色和当前目标颜色一致，说明没变，直接返回
+                const isSame = newColors.every((c, i) => c === targetMeshColors[i]);
+                if (isSame && !isInitialRender) return;
+
+                targetMeshColors = newColors;
+                
+                if (isInitialRender) {
+                    // 如果是首次加载，直接应用颜色，不进行过渡动画
+                    currentMeshColors = [...targetMeshColors];
+                } else {
+                    // 开始平滑过渡
+                    if (transitionAnimationId) cancelAnimationFrame(transitionAnimationId);
+                    
+                    function transitionColors() {
+                        let allMatched = true;
+                        const nextColors = currentMeshColors.map((currHex, index) => {
+                            // 确保颜色值有效，防止报错
+                            if (!currHex || !targetMeshColors[index]) return currHex || '#000000';
+                            
+                            const targetHex = targetMeshColors[index];
+                            const currRGB = hexToRgb(currHex);
+                            const targetRGB = hexToRgb(targetHex);
+                            
+                            // 线性插值，步长加大到 0.15，让颜色渐变更快更顺滑
+                            const newR = currRGB.r + (targetRGB.r - currRGB.r) * 0.15;
+                            const newG = currRGB.g + (targetRGB.g - currRGB.g) * 0.15;
+                            const newB = currRGB.b + (targetRGB.b - currRGB.b) * 0.15;
+                            
+                            // 检查是否足够接近
+                            if (Math.abs(targetRGB.r - currRGB.r) > 1 || 
+                                Math.abs(targetRGB.g - currRGB.g) > 1 || 
+                                Math.abs(targetRGB.b - currRGB.b) > 1) {
+                                allMatched = false;
+                            }
+                            
+                            return rgbToHex(newR, newG, newB);
+                        });
+                        
+                        currentMeshColors = nextColors;
+                        
+                        reactRoot.render(
+                            <MeshGradient 
+                                speed={0.58} 
+                                scale={1} 
+                                distortion={0.46} 
+                                swirl={0.08} 
+                                frame={261286.10300002873} 
+                                colors={currentMeshColors} 
+                                style={{ height: '100%', width: '100%' }} 
+                            />
+                        );
+
+                        if (!allMatched) {
+                            transitionAnimationId = requestAnimationFrame(transitionColors);
+                        } else {
+                            currentMeshColors = [...targetMeshColors];
+                        }
+                    }
+                    transitionColors();
+                    return;
+                }
+            }
+            
+            // 初始渲染或无过渡直接渲染
+            reactRoot.render(
+                <MeshGradient 
+                    speed={0.58} 
+                    scale={1} 
+                    distortion={0.46} 
+                    swirl={0.08} 
+                    frame={261286.10300002873} 
+                    colors={currentMeshColors} 
+                    style={{ height: '100%', width: '100%' }} 
+                />
+            );
+        };
+
+        window.stopReactMeshGradient = function() {
+            if (reactRoot) {
+                reactRoot.unmount();
+                reactRoot = null;
+            }
+        };
+    </script>
+
+    <script src="themeConfig.js"></script>
+    <script src="script.js"></script>
+    <!-- <script src="test.js"></script> -->
+</body>
+</html>
